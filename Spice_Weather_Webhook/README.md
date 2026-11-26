@@ -217,9 +217,9 @@ git push -u origin main
 
 Check that `.env` and credentials are not included before pushing. The `.gitignore` excludes `.env` and the runtime notification outbox.
 
-## Optional Pylint check
+Pylint check
 
-Pylint was not installed in the preparation environment. To run the client's requested Python lint check locally:
+Pylint installed in the preparation environment. To run the client's requested Python lint check locally:
 
 ```bash
 python -m pip install pylint
