@@ -1,6 +1,6 @@
 # Spice Software Studio India — Transaction Weather Webhook
 
-A Python 3.10+ integration that validates transaction status-change events, verifies them against the supplied SQLite database, retrieves weather observations from the local REST fixture API, and forwards a privacy-safe notification to the local receiver.
+A Python 3.14.7 integration that validates transaction status-change events, verifies them against the supplied SQLite database, retrieves weather observations from the local REST fixture API, and forwards a privacy-safe notification to the local receiver.
 
 > **Important:** The supplied weather endpoint is a deterministic local fixture service. It is not a live weather provider and does not represent live public weather conditions.
 
@@ -50,9 +50,9 @@ A Python 3.10+ integration that validates transaction status-change events, veri
 
 ## Requirements
 
-- Python 3.10 or later
+- Python 3.14.7
 - Postman (for manual API verification)
-- No pip packages are required; the service uses Python standard-library modules.
+
 
 Check Python:
 
