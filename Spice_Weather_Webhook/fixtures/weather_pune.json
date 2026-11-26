@@ -1,0 +1,10 @@
+{
+  "city": "Pune",
+  "observation": {
+    "summary": "Light rain",
+    "temperature_c": 24,
+    "wind_kph": 12
+  },
+  "source": "local weather fixture",
+  "units": "metric"
+}

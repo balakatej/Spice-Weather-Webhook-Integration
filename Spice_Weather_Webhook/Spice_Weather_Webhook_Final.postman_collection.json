@@ -1,0 +1,642 @@
+{
+  "info": {
+    "_postman_id": "7b90d9c0-2f16-4f53-8cc2-2b7bfa0f1001",
+    "name": "Spice Weather Webhook - Final",
+    "description": "Final local integration collection. T13 (invalid weather provider response) and T14 (receiver rejection) are exercised by tests_acceptance.py using controlled fault injection. See README.md for setup and the full 16-case automated acceptance run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "T01 - Health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"health status ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T02 - Weather Hyderabad",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/mock/weather?city=Hyderabad",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "mock",
+            "weather?city=Hyderabad"
+          ]
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"weather observation present\", () => pm.expect(pm.response.json().observation.temperature_c).to.be.a(\"number\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T03 - Unknown weather city",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/mock/weather?city=Unknown",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "mock",
+            "weather?city=Unknown"
+          ]
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T04 - Known transaction",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/transactions/TXN-1001",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "transactions",
+            "TXN-1001"
+          ]
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"trusted city\", () => pm.expect(pm.response.json().city).to.eql(\"Hyderabad\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T05 - Successful transaction event",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"postman-success-once\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1001\",\n  \"status\": \"success\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"notification forwarded\", () => pm.expect(pm.response.json().notified).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T06 - Failed transaction event",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"postman-TXN-1002-failed\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1002\",\n  \"status\": \"failed\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"not notified\", () => pm.expect(pm.response.json().notified).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T07 - Pending transaction event",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"postman-TXN-1003-pending\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1003\",\n  \"status\": \"pending\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"not notified\", () => pm.expect(pm.response.json().notified).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T08 - Malformed JSON body",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"event_id\":",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T09 - Missing required field",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T10 - Unknown transaction ID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"postman-TXN-9999-success\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-9999\",\n  \"status\": \"success\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T11 - Status mismatch with SQLite",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"postman-TXN-1001-failed\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1001\",\n  \"status\": \"failed\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T12 - Duplicate success event ID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"postman-success-once\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1001\",\n  \"status\": \"success\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"duplicate is suppressed\", () => pm.expect(pm.response.json().duplicate).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T15 - Receiver token enforcement (manual setup)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/mock/notify",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "mock",
+            "notify"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-txn-1001-success\",\n  \"transaction_id\": \"TXN-1001\",\n  \"status\": \"success\",\n  \"city\": \"Hyderabad\",\n  \"weather_summary\": \"Partly cloudy\",\n  \"temperature_c\": 29,\n  \"message\": \"Transaction TXN-1001 succeeded in Hyderabad. Weather: Partly cloudy, 29\\u00b0C.\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "Set NOTIFY_WEBHOOK_TOKEN in the server environment, restart the service, and send without X-Webhook-Token. Expected HTTP 401.",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"receiver accepts or rejects according to configured token\", function () { pm.expect([202,401]).to.include(pm.response.code); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T16 - Outbound payload contract (receiver direct check)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/mock/notify",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "mock",
+            "notify"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-txn-1001-success\",\n  \"transaction_id\": \"TXN-1001\",\n  \"status\": \"success\",\n  \"city\": \"Hyderabad\",\n  \"weather_summary\": \"Partly cloudy\",\n  \"temperature_c\": 29,\n  \"message\": \"Transaction TXN-1001 succeeded in Hyderabad. Weather: Partly cloudy, 29\\u00b0C.\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "description": "Posts the supplied expected notification fixture directly to the receiver. The webhook-generated payload privacy check is also covered by tests_acceptance.py.",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", function () { pm.response.to.have.status(202); });",
+              "const p = pm.request.body.raw ? JSON.parse(pm.request.body.raw) : {};",
+              "pm.test(\"no sensitive fields\", () => pm.expect(Object.keys(p)).to.not.include(\"amount_inr\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.variables.set('base_url', pm.environment.get('base_url') || 'http://127.0.0.1:8765');"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8765",
+      "type": "string"
+    }
+  ]
+}

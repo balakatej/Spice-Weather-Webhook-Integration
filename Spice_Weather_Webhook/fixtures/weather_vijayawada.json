@@ -1,0 +1,10 @@
+{
+  "city": "Vijayawada",
+  "observation": {
+    "summary": "Sunny",
+    "temperature_c": 32,
+    "wind_kph": 12
+  },
+  "source": "local weather fixture",
+  "units": "metric"
+}

@@ -1,0 +1,10 @@
+{
+  "city": "Hyderabad",
+  "observation": {
+    "summary": "Partly cloudy",
+    "temperature_c": 29,
+    "wind_kph": 12
+  },
+  "source": "local weather fixture",
+  "units": "metric"
+}

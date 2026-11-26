@@ -1,0 +1,7 @@
+{
+  "event_id": "evt-txn-1003-pending",
+  "type": "transaction.status_changed",
+  "transaction_id": "TXN-1003",
+  "status": "pending",
+  "occurred_at": "2026-11-20T10:30:00Z"
+}

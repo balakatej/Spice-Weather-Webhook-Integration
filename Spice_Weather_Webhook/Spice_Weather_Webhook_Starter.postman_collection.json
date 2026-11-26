@@ -1,0 +1,304 @@
+{
+  "info": {
+    "name": "Spice Transaction Weather Webhook Starter",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete the webhook implementation, then document real Postman outcomes. No private service credentials included."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8765"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Local fixture workflow; implement and rerun webhook cases."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"health HTTP 200\", () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Weather Hyderabad",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/mock/weather?city=Hyderabad",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "mock",
+            "weather"
+          ]
+        },
+        "description": "Local fixture workflow; implement and rerun webhook cases."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"weather HTTP 200\", () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transaction record",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/transactions/TXN-1001",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "transactions",
+            "TXN-1001"
+          ]
+        },
+        "description": "Local fixture workflow; implement and rerun webhook cases."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"transaction HTTP 200\", () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Success event (complete integration)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "description": "Local fixture workflow; implement and rerun webhook cases.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-txn-1001-success\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1001\",\n  \"status\": \"success\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"success event forwarded\", () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Failed event (no notification)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "description": "Local fixture workflow; implement and rerun webhook cases.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-txn-1002-failed\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1002\",\n  \"status\": \"failed\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"failed event acknowledged\", () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid event fields",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        },
+        "description": "Local fixture workflow; implement and rerun webhook cases.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1001\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"invalid event rejected\", () => pm.expect(pm.response.code).to.be.oneOf([400,422]));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pending event (no notification)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-txn-1003-pending\",\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1003\",\n  \"status\": \"pending\",\n  \"occurred_at\": \"2026-11-20T10:30:00Z\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Malformed transaction payload",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"transaction.status_changed\",\n  \"transaction_id\": \"TXN-1001\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/webhook/transaction",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "webhook",
+            "transaction"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Expected HTTP 400\", function () { pm.response.to.have.status(400); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}

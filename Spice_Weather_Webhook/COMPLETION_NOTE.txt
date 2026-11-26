@@ -1,0 +1,316 @@
+SPICE SOFTWARE STUDIO INDIA — COMPLETION NOTE
+Job ID: z2m7mWKJHB6qC8S8O7bE
+Assignment Ref: 5oeF5hMUipfATOkFkMO1ye9UEJi2_z2m7mWKJHB6qC8S8O7bE
+Prepared: 26 November 2026
+
+IMPLEMENTATION
+- Completed Python transaction webhook validation and SQLite reconciliation.
+- Successful transactions are enriched using the supplied local weather REST API.
+- Weather-enriched notifications are forwarded to the supplied local receiver.
+- The webhook returns HTTP 200 only after the receiver returns HTTP 202 and an accepted=true acknowledgement.
+- Failed and pending transactions are acknowledged without notification.
+- Duplicate successful event IDs are suppressed for the lifetime of the running process.
+- Timeout, invalid upstream response, receiver rejection, authentication and privacy handling are implemented.
+- Secrets are read from environment variables; no populated .env or real credentials are included.
+
+VERIFICATION
+- Starter smoke test: PASS.
+- Client acceptance scenarios: 16/16 PASS (T01-T16).\n- Supplemental weather and receiver timeout checks: 2/2 PASS (S17-S18).\n- Combined automated test run: 18/18 PASS.
+- T13/T14 were exercised with controlled local fault injection in tests_acceptance.py.
+- Python syntax compilation: run with `python -m compileall -q .`.
+- Postman collection prepared for import; a Postman GUI execution has not been claimed.
+- Pylint was not available in the execution environment; install/run it separately if the reviewer requires a Pylint report.
+
+DELIVERABLE FILES
+1. app.py
+2. Spice_Weather_Webhook_Final.postman_collection.json
+3. Technical_Implementation_Report.pdf
+4. README.md
+5. tests_acceptance.py
+6. tests/smoke.py
+7. .env.example
+8. .gitignore
+9. requirements.txt
+10. data/transactions.sqlite3
+11. fixtures/ (provided JSON fixtures)
+12. reference/ (client integration specification and test documents)
+
+OUTSTANDING SUBMISSION ACTIONS
+- Publish this project folder to a GitHub repository and insert its verified URL.
+- Upload the final files to one Google Drive folder.
+- Share the Drive folder with the authorized reviewer using Viewer access.
+- Verify the Postman collection manually in Postman and save genuine execution evidence if requested.
+- Add the verified GitHub and Drive URLs to this note after publication.
+
+LIMITATIONS
+- The supplied weather API is a deterministic local fixture service, not live weather.
+- The notification receiver is a local simulated receiver.
+- Duplicate-event state is in memory and resets on process restart. Production deployment should use persistent idempotency storage and an atomic outbox.
+
+
+16 acceptance scenarios
+
+
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py tests/smoke.py
+PASS: starter mock endpoints, SQLite fixtures, JSON fixtures
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py tests_acceptance.py
+127.0.0.1 - "GET /health HTTP/1.1" 200 -
+PASS T01 Health endpoint 200
+127.0.0.1 - "GET /mock/weather?city=Hyderabad HTTP/1.1" 200 -
+PASS T02 Known city weather 200
+127.0.0.1 - "GET /mock/weather?city=Unknown HTTP/1.1" 404 -
+PASS T03 Unknown city weather 404
+127.0.0.1 - "GET /transactions/TXN-1001 HTTP/1.1" 200 -
+PASS T04 Known transaction 200
+127.0.0.1 - "GET /mock/weather?city=Hyderabad HTTP/1.1" 200 -
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 202 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T05 Success forwarded with exact notification (200, {'event_id': 'evt-txn-1001-success', 'transaction_id': 'TXN-1001', 'notified': True}, 1, True)
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T06 Failed status not notified (200, {'event_id': 'accept-TXN-1002-failed', 'transaction_id': 'TXN-1002', 'notified': False})
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T07 Pending status not notified (200, {'event_id': 'accept-TXN-1003-pending', 'transaction_id': 'TXN-1003', 'notified': False})
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+PASS T08 Malformed JSON 400
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+PASS T09 Missing required field 400
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 404 -
+PASS T10 Unknown transaction 404
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 409 -
+PASS T11 Database status mismatch 409
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T12 Duplicate event blocked (200, {'event_id': 'evt-txn-1001-success', 'transaction_id': 'TXN-1001', 'notified': False, 'duplicate': True}, 1)
+PASS T13 Invalid weather response rejected (502, {'error': 'weather provider response does not match the expected schema'})
+127.0.0.1 - "GET /mock/weather?city=Vijayawada HTTP/1.1" 200 -
+PASS T14 Receiver rejection handled (502, {'error': 'notification receiver did not accept the notification'})
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 401 -
+PASS T15 Receiver token enforcement 401
+PASS T16 Outbound payload privacy ['city', 'event_id', 'message', 'occurred_at', 'status', 'temperature_c', 'transaction_id', 'weather_summary']
+PASS S17 Weather timeout returns 504 (504, {'error': 'weather provider timed out'})
+127.0.0.1 - "GET /mock/weather?city=Pune HTTP/1.1" 200 -
+PASS S18 Receiver timeout returns 504 (504, {'error': 'notification receiver timed out'})
+
+TEST SUMMARY: 18/18 passed (16 client acceptance + 2 supplemental timeout checks)
+
+
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py tests/smoke.py
+PASS: starter mock endpoints, SQLite fixtures, JSON fixtures
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py tests_acceptance.py
+127.0.0.1 - "GET /health HTTP/1.1" 200 -
+PASS T01 Health endpoint 200
+127.0.0.1 - "GET /mock/weather?city=Hyderabad HTTP/1.1" 200 -
+PASS T02 Known city weather 200
+127.0.0.1 - "GET /mock/weather?city=Unknown HTTP/1.1" 404 -
+PASS T03 Unknown city weather 404
+127.0.0.1 - "GET /transactions/TXN-1001 HTTP/1.1" 200 -
+PASS T04 Known transaction 200
+127.0.0.1 - "GET /mock/weather?city=Hyderabad HTTP/1.1" 200 -
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 202 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T05 Success forwarded with exact notification (200, {'event_id': 'evt-txn-1001-success', 'transaction_id': 'TXN-1001', 'notified': True}, 1, True)
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T06 Failed status not notified (200, {'event_id': 'accept-TXN-1002-failed', 'transaction_id': 'TXN-1002', 'notified': False})
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T07 Pending status not notified (200, {'event_id': 'accept-TXN-1003-pending', 'transaction_id': 'TXN-1003', 'notified': False})
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+PASS T08 Malformed JSON 400
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+PASS T09 Missing required field 400
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 404 -
+PASS T10 Unknown transaction 404
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 409 -
+PASS T11 Database status mismatch 409
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+PASS T12 Duplicate event blocked (200, {'event_id': 'evt-txn-1001-success', 'transaction_id': 'TXN-1001', 'notified': False, 'duplicate': True}, 1)
+PASS T13 Invalid weather response rejected (502, {'error': 'weather provider response does not match the expected schema'})
+127.0.0.1 - "GET /mock/weather?city=Vijayawada HTTP/1.1" 200 -
+PASS T14 Receiver rejection handled (502, {'error': 'notification receiver did not accept the notification'})
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 401 -
+PASS T15 Receiver token enforcement 401
+PASS T16 Outbound payload privacy ['city', 'event_id', 'message', 'occurred_at', 'status', 'temperature_c', 'transaction_id', 'weather_summary']
+PASS S17 Weather timeout returns 504 (504, {'error': 'weather provider timed out'})
+127.0.0.1 - "GET /mock/weather?city=Pune HTTP/1.1" 200 -
+PASS S18 Receiver timeout returns 504 (504, {'error': 'notification receiver timed out'})
+
+TEST SUMMARY: 18/18 passed (16 client acceptance + 2 supplemental timeout checks)
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py -m pip install pylint
+Collecting pylint
+  Downloading pylint-4.1.4-py3-none-any.whl.metadata (12 kB)
+Collecting astroid<=4.4,>=4.3.4 (from pylint)
+  Downloading astroid-4.3.4-py3-none-any.whl.metadata (4.4 kB)
+Requirement already satisfied: colorama>=0.4.5 in C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages (from pylint) (0.4.6)
+Collecting dill>=0.3.6 (from pylint)
+  Downloading dill-0.4.1-py3-none-any.whl.metadata (10 kB)
+Collecting isort!=5.13,<10,>=5 (from pylint)
+  Downloading isort-9.0.2-cp314-cp314-win_amd64.whl.metadata (11 kB)
+Collecting mccabe<0.8,>=0.6 (from pylint)
+  Downloading mccabe-0.7.0-py2.py3-none-any.whl.metadata (5.0 kB)
+Collecting platformdirs>=2.2 (from pylint)
+  Downloading platformdirs-4.14.8-py3-none-any.whl.metadata (5.7 kB)
+Collecting tomlkit>=0.10.1 (from pylint)
+  Downloading tomlkit-0.15.3-py3-none-any.whl.metadata (3.4 kB)
+Collecting mypy-extensions>=1.1.0 (from isort!=5.13,<10,>=5->pylint)
+  Downloading mypy_extensions-1.2.0-py3-none-any.whl.metadata (1.1 kB)
+Downloading pylint-4.1.4-py3-none-any.whl (591 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 591.7/591.7 kB 8.2 MB/s  0:00:00
+Downloading astroid-4.3.4-py3-none-any.whl (288 kB)
+Downloading isort-9.0.2-cp314-cp314-win_amd64.whl (903 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 903.9/903.9 kB 16.3 MB/s  0:00:00
+Downloading mccabe-0.7.0-py2.py3-none-any.whl (7.3 kB)
+Downloading dill-0.4.1-py3-none-any.whl (120 kB)
+Downloading mypy_extensions-1.2.0-py3-none-any.whl (5.1 kB)
+Downloading platformdirs-4.14.8-py3-none-any.whl (94 kB)
+Downloading tomlkit-0.15.3-py3-none-any.whl (55 kB)
+Installing collected packages: tomlkit, platformdirs, mypy-extensions, mccabe, dill, astroid, isort, pylint
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╺━━━━━━━━━ 6/8 [isort]  WARNING: The scripts isort-identify-imports.exe and isort.exe are installed in 'C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Scripts' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╺━━━━ 7/8 [pylint]  WARNING: The scripts pylint-config.exe, pylint.exe, pyreverse.exe and symilar.exe are installed in 'C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Scripts' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+Successfully installed astroid-4.3.4 dill-0.4.1 isort-9.0.2 mccabe-0.7.0 mypy-extensions-1.2.0 platformdirs-4.14.8 pylint-4.1.4 tomlkit-0.15.3
+
+[notice] A new release of pip is available: 26.2.1 -> 26.3
+[notice] To update, run: C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\python.exe -m pip install --upgrade pip
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py -m pylint app.py tests_acceptance.py
+************* Module app
+app.py:99:0: C0301: Line too long (117/100) (line-too-long)
+app.py:103:0: C0301: Line too long (115/100) (line-too-long)
+app.py:127:0: C0301: Line too long (113/100) (line-too-long)
+app.py:187:0: C0301: Line too long (116/100) (line-too-long)
+app.py:196:0: C0301: Line too long (108/100) (line-too-long)
+app.py:232:0: C0301: Line too long (107/100) (line-too-long)
+app.py:34:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:38:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:93:0: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:93:0: R0911: Too many return statements (8/6) (too-many-return-statements)
+app.py:112:0: R0914: Too many local variables (19/15) (too-many-locals)
+app.py:134:4: W0621: Redefining name 'port' from outer scope (line 269) (redefined-outer-name)
+app.py:112:0: R0911: Too many return statements (14/6) (too-many-return-statements)
+app.py:112:0: R0912: Too many branches (15/12) (too-many-branches)
+app.py:136:4: W0612: Unused variable 'timeout' (unused-variable)
+app.py:205:0: C0115: Missing class docstring (missing-class-docstring)
+app.py:206:4: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:214:4: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:214:4: C0103: Method name "do_GET" doesn't conform to snake_case naming style (invalid-name)
+app.py:214:4: R0911: Too many return statements (7/6) (too-many-return-statements)
+app.py:235:4: C0116: Missing function or method docstring (missing-function-docstring)
+app.py:235:4: C0103: Method name "do_POST" doesn't conform to snake_case naming style (invalid-name)
+app.py:235:4: R0911: Too many return statements (8/6) (too-many-return-statements)
+app.py:263:4: W0221: Number of parameters was 3 in 'BaseHTTPRequestHandler.log_message' and is now 3 in overriding 'Handler.log_message' method (arguments-differ)
+app.py:265:14: C0209: Formatting a regular string which could be an f-string (consider-using-f-string)
+************* Module tests_acceptance
+tests_acceptance.py:27:0: C0301: Line too long (102/100) (line-too-long)
+tests_acceptance.py:49:0: C0301: Line too long (117/100) (line-too-long)
+tests_acceptance.py:50:0: C0301: Line too long (188/100) (line-too-long)
+tests_acceptance.py:51:0: C0301: Line too long (112/100) (line-too-long)
+tests_acceptance.py:52:0: C0301: Line too long (139/100) (line-too-long)
+tests_acceptance.py:56:0: C0301: Line too long (102/100) (line-too-long)
+tests_acceptance.py:60:0: C0301: Line too long (241/100) (line-too-long)
+tests_acceptance.py:62:0: C0301: Line too long (110/100) (line-too-long)
+tests_acceptance.py:64:0: C0301: Line too long (111/100) (line-too-long)
+tests_acceptance.py:67:0: C0301: Line too long (118/100) (line-too-long)
+tests_acceptance.py:73:0: C0301: Line too long (102/100) (line-too-long)
+tests_acceptance.py:75:0: C0301: Line too long (136/100) (line-too-long)
+tests_acceptance.py:82:0: C0301: Line too long (105/100) (line-too-long)
+tests_acceptance.py:83:0: C0301: Line too long (103/100) (line-too-long)
+tests_acceptance.py:89:0: C0301: Line too long (103/100) (line-too-long)
+tests_acceptance.py:93:0: C0301: Line too long (115/100) (line-too-long)
+tests_acceptance.py:98:0: C0301: Line too long (116/100) (line-too-long)
+tests_acceptance.py:99:0: C0301: Line too long (140/100) (line-too-long)
+tests_acceptance.py:105:0: C0301: Line too long (103/100) (line-too-long)
+tests_acceptance.py:111:0: C0301: Line too long (104/100) (line-too-long)
+tests_acceptance.py:117:0: C0301: Line too long (111/100) (line-too-long)
+tests_acceptance.py:14:0: C0413: Import "import app" should be placed at the top of the module (wrong-import-position)
+tests_acceptance.py:26:0: C0116: Missing function or method docstring (missing-function-docstring)
+tests_acceptance.py:33:8: W0621: Redefining name 'body' from outer scope (line 49) (redefined-outer-name)
+tests_acceptance.py:34:13: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:35:27: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:38:0: C0116: Missing function or method docstring (missing-function-docstring)
+tests_acceptance.py:38:15: W0621: Redefining name 'status' from outer scope (line 49) (redefined-outer-name)
+tests_acceptance.py:43:0: C0116: Missing function or method docstring (missing-function-docstring)
+tests_acceptance.py:49:34: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:50:55: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:51:53: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:52:49: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:55:24: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:77:13: W0212: Access to a protected member _json_request of a client class (protected-access)
+tests_acceptance.py:78:4: C0116: Missing function or method docstring (missing-function-docstring)
+tests_acceptance.py:79:35: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:85:4: C0116: Missing function or method docstring (missing-function-docstring)
+tests_acceptance.py:86:27: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:101:4: C0116: Missing function or method docstring (missing-function-docstring)
+tests_acceptance.py:102:35: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:107:4: C0116: Missing function or method docstring (missing-function-docstring)
+tests_acceptance.py:108:27: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:118:27: C0321: More than one statement on a single line (multiple-statements)
+tests_acceptance.py:5:0: W0611: Unused import tempfile (unused-import)
+
+-----------------------------------
+Your code has been rated at 7.76/10
+
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py -m compileall -q .
+
+
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py --version
+Python 3.14.7
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py app.py
+Fixture server listening at http://127.0.0.1:8765
+127.0.0.1 - "GET / HTTP/1.1" 404 -
+127.0.0.1 - "GET /health HTTP/1.1" 200 -
+127.0.0.1 - "GET / HTTP/1.1" 404 -
+127.0.0.1 - "GET /docs HTTP/1.1" 404 -
+127.0.0.1 - "GET /health HTTP/1.1" 200 -
+127.0.0.1 - "GET /mock/weather?city=Hyderabad HTTP/1.1" 200 -
+127.0.0.1 - "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - "GET /transactions/TXN-1001 HTTP/1.1" 200 -
+127.0.0.1 - "GET /health HTTP/1.1" 200 -
+127.0.0.1 - "GET /mock/weather?city=Hyderabad HTTP/1.1" 200 -
+127.0.0.1 - "GET /transactions/TXN-1001 HTTP/1.1" 200 -
+127.0.0.1 - "GET /health HTTP/1.1" 200 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+127.0.0.1 - "GET /webhook/transaction HTTP/1.1" 404 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 400 -
+127.0.0.1 - "GET /mock/weather?city=Hyderabad HTTP/1.1" 200 -
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 202 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 404 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 409 -
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 202 -
+127.0.0.1 - "GET /mock/weather?city=Unknown HTTP/1.1" 404 -
+127.0.0.1 - "POST /webhook/transaction HTTP/1.1" 200 -
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 202 -
+Traceback (most recent call last):
+  File "C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook\app.py", line 271, in <module>
+    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Lib\socketserver.py", line 235, in serve_forever
+    ready = selector.select(poll_interval)
+  File "C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Lib\selectors.py", line 314, in select
+    r, w, _ = self._select(self._readers, self._writers, [], timeout)
+              ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Lib\selectors.py", line 305, in _select
+    r, w, x = select.select(r, w, w, timeout)
+              ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> $env:NOTIFY_WEBHOOK_TOKEN = "local-test-token-123"
+PS C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook> py app.py                                         
+Fixture server listening at http://127.0.0.1:8765
+127.0.0.1 - "GET / HTTP/1.1" 404 -
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 401 -
+127.0.0.1 - "POST /mock/notify HTTP/1.1" 202 -
+Traceback (most recent call last):
+  File "C:\Users\User\Downloads\Spice_Weather_Webhook_Completed\Spice_Weather_Webhook\app.py", line 271, in <module>
+    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Lib\socketserver.py", line 235, in serve_forever
+    ready = selector.select(poll_interval)
+  File "C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Lib\selectors.py", line 314, in select
+    r, w, _ = self._select(self._readers, self._writers, [], timeout)
+              ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Python\pythoncore-3.14-64\Lib\selectors.py", line 305, in _select
+    r, w, x = select.select(r, w, w, timeout)
+              ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
